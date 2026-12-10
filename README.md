@@ -366,7 +366,7 @@ vi config.sh          # 至少填 COMPARTMENT
 
 `config.sh` 里**大部分项可以留空自动发现**，见 [配置项说明](#配置项说明)。
 
-**先跑一次空转检查**，确认参数和鉴权都对（不会创建任何实例）：
+可以**试跑一次创建请求**来检查参数和鉴权。有容量时，试跑也可能创建实例：
 
 ```bash
 DRY_RUN=1 ./grab.sh
@@ -375,13 +375,14 @@ DRY_RUN=1 ./grab.sh
 正常输出形如：
 
 ```
-===== DRY RUN（不会创建实例）=====
+===== DRY RUN（可能创建实例）=====
 oci 可执行文件 : /home/opc/ocicli/bin/oci
 compartment    : ocid1.tenancy.oc1..xxxx
 可用域 (3)     : xxxx:PHX-AD-1 xxxx:PHX-AD-2 xxxx:PHX-AD-3
 子网           : ocid1.subnet.oc1.phx.xxxx
 镜像           : ocid1.image.oc1.phx.xxxx
 规格           : VM.Standard.A1.Flex  1 OCPU / 6 GB
+启动盘         : 50 GB
 
 --- 试跑一次创建请求（预期会因无容量失败）---
     "message": "Out of host capacity.",
@@ -454,7 +455,7 @@ echo 'https://你的webhook地址' > notify_url
 ```bash
 ./status.sh            # 一键查看：服务状态 / 是否抢到 / 最近日志
 tail -f grab.log       # 实时盯日志（约每分钟一行）
-DRY_RUN=1 ./grab.sh    # 空转检查：只做参数发现与鉴权自检，不创建实例
+DRY_RUN=1 ./grab.sh    # 发送一次创建请求，有容量时可能创建实例
 ./grab.sh              # 手工跑一轮
 ./notify.sh "标题" "内容"   # 手动测通知
 ```
@@ -617,6 +618,7 @@ python3 ../report.py --index-only
 | `IMAGE` | ⭕ | `auto` | `auto` = 自动挑该区域**最新的** ARM 镜像（实测会拿到 Oracle Linux 10.x）。想固定版本见下方 FAQ |
 | `IMAGE_OS` | ⭕ | `Oracle Linux` | 也可填 `Canonical Ubuntu` |
 | `OCPUS` / `MEMGB` | ⭕ | `1` / `6` | 免费层额度 2/12、PAYG 为 4/24，但**小规格更容易捡到漏** |
+| `BOOT_VOLUME_GB` | ⭕ | `50` | 新实例的启动盘容量（GB），例如 `BOOT_VOLUME_GB=100` |
 | `INTERVAL` / `JITTER` | ⭕ | `540` / `60` | 常规间隔 = `INTERVAL ± JITTER` 秒，即默认 480~600 秒 |
 | `REST_PCT` | ⭕ | `5` | 每轮有多大概率额外歇一次长休（%），`0` = 关闭 |
 | `REST_MIN` / `REST_MAX` | ⭕ | `900` / `2700` | 长休时长区间（秒），默认 15~45 分钟 |

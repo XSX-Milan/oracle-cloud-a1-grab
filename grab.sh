@@ -51,6 +51,7 @@ fi
 : "${MODEL:=VM.Standard.A1.Flex}"
 : "${OCPUS:=1}"
 : "${MEMGB:=6}"
+: "${BOOT_VOLUME_GB:=50}"
 : "${INTERVAL:=540}"     # 常规间隔均值（秒），实际取 INTERVAL±JITTER
 : "${JITTER:=60}"        # 抖动幅度（秒）：常规区间 480~600 秒
 : "${REST_PCT:=5}"       # 长休概率（%）：模拟"人不会一直守在电脑前"
@@ -150,18 +151,18 @@ notify() {
 }
 
 # ---------------------------------------------------------------------------
-#  DRY_RUN=1 只做参数发现与校验，不会创建任何实例。
-#  第一次部署时强烈建议先跑一次，确认参数都对：
+#  DRY_RUN=1 发现参数后发送一次真实的创建请求，有容量时可能创建实例：
 #      DRY_RUN=1 ./grab.sh
 # ---------------------------------------------------------------------------
 if [ "${DRY_RUN:-0}" = "1" ]; then
-  echo "===== DRY RUN（不会创建实例）====="
+  echo "===== DRY RUN（可能创建实例）====="
   echo "oci 可执行文件 : $OCI"
   echo "compartment    : $COMPARTMENT"
   echo "可用域         : ${#ADS[@]} 个 → ${ADS[*]}"
   echo "子网           : $SUBNET"
   echo "镜像           : $IMAGE"
   echo "规格           : $MODEL  ${OCPUS} OCPU / ${MEMGB} GB"
+  echo "启动盘         : ${BOOT_VOLUME_GB} GB"
   echo "公钥文件       : $SSH_PUBKEY_FILE"
   echo "轮询间隔       : ${INTERVAL}s + 0~${JITTER}s"
   echo
@@ -173,6 +174,7 @@ if [ "${DRY_RUN:-0}" = "1" ]; then
     --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMGB}" \
     --image-id "$IMAGE" \
     --subnet-id "$SUBNET" \
+    --boot-volume-size-in-gbs "$BOOT_VOLUME_GB" \
     --assign-public-ip true \
     --display-name "$NAME" \
     --metadata "{\"ssh_authorized_keys\":\"$SSHKEY\"}" \
@@ -226,6 +228,7 @@ while :; do
       --shape-config "{\"ocpus\":$OCPUS,\"memoryInGBs\":$MEMGB}" \
       --image-id "$IMAGE" \
       --subnet-id "$SUBNET" \
+      --boot-volume-size-in-gbs "$BOOT_VOLUME_GB" \
       --assign-public-ip true \
       --display-name "$NAME" \
       --metadata "{\"ssh_authorized_keys\":\"$SSHKEY\"}" \
