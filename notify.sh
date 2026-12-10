@@ -6,9 +6,10 @@
 #  测试:  ./notify.sh "测试" "这是一条测试消息"
 #
 #  渠道优先级：
-#    1. pushplus_token 文件存在  -> 走 PushPlus（推送微信）
-#    2. notify_url     文件存在  -> curl 该静态地址（企业微信机器人/Bark/Server酱/钉钉…）
-#    3. 都没有                   -> 静默跳过，退出码 0（不能因为通知失败影响抢机）
+#    1. ntfy_url 非空       -> 向 ntfy 主题发送消息
+#    2. pushplus_token 非空 -> 走 PushPlus（推送微信）
+#    3. notify_url 非空      -> 调用 GET webhook
+#    4. 都没有               -> 静默跳过，退出码 0
 #
 #  许可证：MIT
 # ============================================================================
@@ -21,7 +22,12 @@ TITLE="${1:-Oracle A1 抢机通知}"
 CONTENT="${2:-（无内容）}"
 RESULT="$B/notify_result.json"
 
-# ---------- 渠道 1：PushPlus ----------
+# ---------- 渠道 1：ntfy ----------
+if [ -s "$B/ntfy_url" ] && grep -q '[^[:space:]]' "$B/ntfy_url"; then
+  exec python3 "$SCRIPT_DIR/notify_ntfy.py" "$B" "$TITLE" "$CONTENT"
+fi
+
+# ---------- 渠道 2：PushPlus ----------
 # 注意：PushPlus 发消息只需要 token；
 #       它的 secretKey 是「开放接口」（查群组/好友/消息记录）用的，发消息用不上。
 if [ -f "$B/pushplus_token" ]; then
@@ -39,7 +45,7 @@ if [ -f "$B/pushplus_token" ]; then
   fi
 fi
 
-# ---------- 渠道 2：通用 GET webhook ----------
+# ---------- 渠道 3：通用 GET webhook ----------
 if [ -f "$B/notify_url" ]; then
   U="$(tr -d ' \t\r\n' <"$B/notify_url")"
   if [ -n "$U" ]; then

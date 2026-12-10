@@ -6,6 +6,8 @@
 config.sh
 pushplus_token
 notify_url
+ntfy_url
+ntfy_token
 *.pem
 *.key
 .oci/
@@ -19,6 +21,7 @@ RESULT.txt
 instance.json
 notify_result.json
 *.log
+__pycache__/
 
 # --- 编辑器 / 系统 ---
 .vscode/

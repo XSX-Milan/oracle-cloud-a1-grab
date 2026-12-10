@@ -32,6 +32,7 @@ fi
 
 echo
 echo "=============== 通知渠道 ==============="
+[ -s "$B/ntfy_url" ] && grep -q '[^[:space:]]' "$B/ntfy_url" && echo "ntfy    : 已配置" || echo "ntfy    : 未配置"
 [ -f "$B/pushplus_token" ] && echo "PushPlus: 已配置" || echo "PushPlus: 未配置"
 [ -f "$B/notify_url" ]     && echo "Webhook : 已配置" || echo "Webhook : 未配置"
 

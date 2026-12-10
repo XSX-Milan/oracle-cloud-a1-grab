@@ -11,7 +11,7 @@
   ./report.py --days 14      # 回填最近 14 天
   ./report.py --all          # 全部历史
   ./report.py --index-only   # 只刷新目录页
-  ./report.py --notify       # 生成后把摘要推到微信（PushPlus）
+  ./report.py --notify       # 生成后通过 ntfy 或 PushPlus 推送摘要
 
 节奏参数（INTERVAL/JITTER/REST_*）从同目录 config.sh 读取，
 所以调整抢机节奏后报表的健康检查会自动跟着变，无需改本文件。
@@ -703,7 +703,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="回填全部历史")
     ap.add_argument("--index-only", action="store_true", help="只刷新目录页")
     ap.add_argument("--notify", action="store_true",
-                    help="生成后把首份日报摘要推到微信（读同目录 pushplus_token）")
+                    help="生成后通过 ntfy 或 PushPlus 推送首份日报摘要")
     ap.add_argument("--log", default=LOG, help="日志路径")
     args = ap.parse_args()
 
@@ -742,7 +742,16 @@ def main():
         title = "OCI A1 日报 %s" % ds[5:]
         if st["success"]:
             title += " · 抢到了"
-        ok, info = push_pushplus(title, build_digest(ds, st))
+        digest = build_digest(ds, st)
+        ntfy_result = None
+        if os.path.isfile(os.path.join(BASE, "ntfy_url")):
+            from notify_ntfy import publish_ntfy
+            ntfy_result = publish_ntfy(BASE, title, digest)
+        if ntfy_result is None:
+            ok, info = push_pushplus(title, digest)
+        else:
+            ok, info = ntfy_result
+            info = "ntfy %s" % info
         print("推送 %s：%s（%s）" % ("成功" if ok else "失败", title, info))
 
     # 重建目录页（扫描现有报告文件）

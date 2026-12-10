@@ -2,7 +2,7 @@
 Description=Generate OCI A1 grab report and push summary daily at 08:00
 
 [Timer]
-# 早上 8 点生成昨天日报并推微信：半夜推送没人看，早上正好一眼扫过。
+# 早上 8 点生成昨天的日报，并通过已配置的渠道推送摘要。
 # 想改时间只改这一行，例如 00:05:00 / 09:30:00。
 OnCalendar=*-*-* 08:00:00
 # 机器关机/休眠错过时间点，开机后补跑一次

@@ -356,7 +356,7 @@ openssl rsa -pubout -outform DER -in ~/.oci/oci_api_key.pem | openssl md5 -c
 mkdir -p ~/a1grab && cd ~/a1grab
 
 # 把仓库里的文件拷过来
-cp /path/to/oracle-cloud-a1-grab/{grab.sh,notify.sh,status.sh,a1grab.service,config.example.sh} .
+cp /path/to/oracle-cloud-a1-grab/{grab.sh,notify.sh,notify_ntfy.py,status.sh,a1grab.service,config.example.sh} .
 chmod +x grab.sh notify.sh status.sh
 
 # 生成配置并填写
@@ -446,7 +446,21 @@ echo 'https://你的webhook地址' > notify_url
 
 企业微信群机器人、Bark、Server酱、钉钉机器人都行 —— 只要是访问该 URL 就发消息的。
 
-两个文件都不存在时，脚本会**静默跳过通知**，不影响抢机本身。
+**渠道三：ntfy（抢机通知和日报摘要）**
+
+在 `~/a1grab` 下把完整的主题地址写入 `ntfy_url`。支持 ntfy.sh 和自建服务，在客户端订阅同一个主题即可接收消息。
+
+```bash
+cd ~/a1grab
+(umask 077; printf '%s\n' 'https://ntfy.sh/替换为你的主题' > ntfy_url)
+# 主题需要鉴权时，将访问令牌写入 ntfy_token
+(umask 077; printf '%s\n' 'tk_替换为你的访问令牌' > ntfy_token)
+./notify.sh "测试" "ntfy 通知链路测试"
+```
+
+抢机通知包含实例的公网 IP 等信息，建议使用受访问控制保护的主题。已有部署请同步更新 `notify.sh`、`report.py`，并将 `notify_ntfy.py` 放在同一目录。
+
+抢机通知按 **ntfy → PushPlus → GET webhook** 的顺序选择首个已配置的渠道。没有配置渠道时会静默跳过。
 
 ---
 
@@ -474,7 +488,7 @@ cat RESULT.txt
 sudo systemctl disable --now a1grab.service   # 停掉，别让它再抢
 ```
 
-同时你会收到一条微信推送，内容是同样的信息。
+已配置通知渠道时，还会收到一条抢机成功通知。
 
 ---
 
@@ -505,7 +519,7 @@ python3 report.py                  # 生成今天 + 昨天
 python3 report.py --date 2026-11-09
 python3 report.py --days 14        # 回填最近 14 天
 python3 report.py --all            # 全部历史
-python3 report.py --date 2026-11-09 --notify   # 顺便推一条微信摘要
+python3 report.py --date 2026-11-09 --notify   # 生成 HTML 并推送摘要
 ```
 
 输出到 `./reports/report-YYYY-MM-DD.html` 与 `./reports/index.html`。
@@ -523,12 +537,12 @@ sudo systemctl enable --now a1grab-report.timer
 systemctl list-timers a1grab-report.timer      # 看下次执行时间
 ```
 
-每天 **08:00** 生成**昨天**的完整日报并推一条微信摘要（带 2 分钟随机偏移）。
+每天 **08:00** 生成**昨天**的完整日报，并通过已配置的渠道推送摘要（带 2 分钟随机偏移）。
 今天的半日数据不自动生成，因为整天没跑完就出报表没意义——想看当日进度就手动跑 `report.py --days 2`。
 
-### 每日微信推送
+### 每日摘要推送
 
-`--notify` 会把当天统计压成一条短消息推到微信（走 PushPlus，无需邮箱/APP）：
+`--notify` 会把当天统计压成一条短消息：
 
 ```
 仍未抢到
@@ -538,7 +552,7 @@ systemctl list-timers a1grab-report.timer      # 看下次执行时间
 [ 每个可用域的请求数表格 ]
 ```
 
-只要把 token 写进 `~/a1grab/pushplus_token`（权限 600，已加入 `.gitignore`）：
+日报优先发到 `ntfy_url` 指定的同一个主题，正文为纯文本。未配置 ntfy 时，可在 `~/a1grab/pushplus_token` 中配置 PushPlus 令牌，将摘要发到微信：
 
 ```bash
 echo 'your-pushplus-token' > ~/a1grab/pushplus_token
@@ -900,7 +914,7 @@ IMAGE="ocid1.image.oc1.xxxxx..xxxxx"
    删掉**不影响已经建好的实例**，只是这台机器以后不能再调 OCI API。
 
 2. **私钥别提交进 Git。** 本仓库的 `.gitignore` 已经排除了 `config.sh`、
-   `*.pem`、`*.key`、`pushplus_token`、`notify_url` 等敏感文件。
+   `*.pem`、`*.key`、`pushplus_token`、`notify_url`、`ntfy_url`、`ntfy_token` 等敏感文件。
 
 3. **`pushplus_token` 泄露风险较低** —— 最多被人拿去给你发骚扰微信，读不到你的账号数据。
    但仍建议当作凭据对待，不要公开。
@@ -946,7 +960,7 @@ tail -f grab.log
 
 Features: rotates across all availability domains · auto-discovers ADs/subnet/image ·
 low-memory friendly (avoids the `dnf` OOM trap on 498 MB free-tier VMs) ·
-idempotent (never creates a duplicate instance) · optional WeChat push via PushPlus ·
+idempotent (never creates a duplicate instance) · optional ntfy or PushPlus notifications ·
 systemd service with memory caps · one log line per round.
 
 Works on any Linux with `bash`, `curl` and `python3`.

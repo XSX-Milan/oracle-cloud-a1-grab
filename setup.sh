@@ -273,7 +273,7 @@ if command -v systemctl >/dev/null 2>&1 && [ -f "$BASE/report.py" ] \
     sudo systemctl enable --now a1grab-report.timer >/dev/null 2>&1
     if systemctl is-active --quiet a1grab-report.timer; then
       ok "日报定时器已启用：每天 08:00 生成昨天的日报"
-      echo "    配了 pushplus_token 的话，同一时刻还会推一条微信摘要"
+      echo "    配了 ntfy_url 或 pushplus_token 的话，同一时刻还会推一条日报摘要"
       echo "    立刻生成一份试试： python3 $BASE/report.py --days 2"
       echo "    输出目录：         $BASE/reports/"
     else
@@ -295,7 +295,12 @@ cat <<EOF
   手动跑一轮： $BASE/grab.sh
   生成日报：   python3 $BASE/report.py --days 2   → $BASE/reports/index.html
 
-  【下一步：配置抢到后的通知（可选）】
+  【下一步：配置通知（可选）】
+    ntfy（抢机通知和日报摘要）：
+      echo 'https://ntfy.sh/<你的主题>' > "$BASE/ntfy_url"
+      # 主题需鉴权时，把 ntfy 访问令牌写入 "$BASE/ntfy_token"
+      "$BASE/notify.sh" "测试" "通知链路测试"
+
     PushPlus（推到微信，推荐）：
       echo '<你的token>' > $BASE/pushplus_token
       $BASE/notify.sh "测试" "通知链路测试"      # 立刻测一条

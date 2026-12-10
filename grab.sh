@@ -3,7 +3,7 @@
 #  Oracle Cloud 「VM.Standard.A1.Flex」免费 ARM 实例 自动抢机脚本
 #
 #  轮询同一区域的多个可用域，反复尝试创建 Always Free 额度的 ARM 实例，
-#  一旦某个可用域放出容量就立刻抓住，并（可选）推送通知到微信。
+#  一旦某个可用域放出容量就立刻抓住，并（可选）推送通知。
 #
 #  依赖：oci-cli（见 README 的安装章节）
 #  用法：./grab.sh          （参数全部来自 config.sh）
